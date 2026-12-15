@@ -102,6 +102,7 @@ class AnnotateView(context: Context) : View(context) {
 
     init {
         // Not kutusu yerine bu görünüm odak alsın, ekran açılınca klavye fırlamasın
+        contentDescription = "Fotoğraf"
         isFocusable = true
         isFocusableInTouchMode = true
         setBackgroundColor(0xFF1B1F1F.toInt())

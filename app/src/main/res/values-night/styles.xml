@@ -1,0 +1,6 @@
+<resources>
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:colorAccent">#3DB8AB</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

@@ -11,6 +11,7 @@ import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -57,7 +58,10 @@ object Ui {
         gravity = Gravity.CENTER
         minHeight = dp(c, 48)
         minWidth = dp(c, 48)
-        setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8))
+        setPadding(dp(c, 10), dp(c, 8), dp(c, 10), dp(c, 8))
+        // Dar ekranda ya da büyük yazı tipinde kelime ortadan bölünmesin, yazı biraz küçülsün
+        maxLines = 1
+        setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, TypedValue.COMPLEX_UNIT_SP)
         paint(this, primary)
         setOnClickListener { onClick() }
     }

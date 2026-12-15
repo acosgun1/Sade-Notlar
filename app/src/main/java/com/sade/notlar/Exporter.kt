@@ -41,8 +41,9 @@ class Exporter(private val store: Store) {
         val base = fileName(folder.name) + "_" + SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(Date())
         val done = ArrayList<File>()
         try {
-            done += writeTo("$base.xlsx") { excel(it, folder, opt, progress) }
+            // Önce ZIP: "Dosyalar" yeniden eskiye sıralı, Excel en üstte görünsün
             if (opt.originalsZip) done += writeTo("${base}_asillar.zip") { zip(it, folder) }
+            done += writeTo("$base.xlsx") { excel(it, folder, opt, progress) }
             return done
         } catch (e: Throwable) {
             done.forEach { it.delete() }
