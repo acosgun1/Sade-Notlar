@@ -1,4 +1,4 @@
-package com.sade.denetim
+package com.sade.notlar
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,7 +12,8 @@ enum class ShapeType { ARROW, ELLIPSE, RECT, FREE, TEXT }
  * Koordinatlar piksel değil 0..1 ORANIDIR (0,5 = resmin ortası). Böylece ekranda küçük
  * kopyaya çizilen ok, aktarırken tam boy fotoğrafta da aynı yere düşer.
  *
- * points: ok/daire/dikdörtgen için [x1,y1,x2,y2], metin için [x,y], serbest çizimde [x,y,x,y,...]
+ * points: ok/daire/dikdörtgen için [x1,y1,x2,y2], serbest çizimde [x,y,x,y,...],
+ * metin kutusunda [x, y, sağ kenar x] (yükseklik yazıya göre kendiliğinden hesaplanır)
  *
  * Değişmez (immutable) sınıf: "taşımak" yeni kopya üretir. Geri al bu sayede çok basit:
  * eski listeyi saklamak yetiyor.
@@ -21,7 +22,12 @@ data class Shape(
     val type: ShapeType,
     val points: List<Float>,
     val color: Int,
+    // Bundan sonrası yalnızca metin kutusu için
     val text: String = "",
+    val textSize: Float = 0.035f,  // resmin uzun kenarına oran
+    val frame: Boolean = false,    // çerçeve (yazı renginde)
+    val background: Int? = null,   // null: arka plan yok
+    val transparency: Int = 0,     // arka plan saydamlığı, yüzde (0 = dolu)
 ) {
     fun moved(dx: Float, dy: Float) =
         copy(points = points.mapIndexed { i, v -> if (i % 2 == 0) v + dx else v + dy })
@@ -29,7 +35,8 @@ data class Shape(
     fun toJson(): JSONObject = JSONObject()
         .put("type", type.name)
         .put("color", color)
-        .put("text", text)
+        .put("text", text).put("textSize", textSize.toDouble()).put("frame", frame)
+        .put("background", background ?: JSONObject.NULL).put("transparency", transparency)
         .put("points", JSONArray().also { a -> points.forEach { a.put(it.toDouble()) } })
 
     companion object {
@@ -40,6 +47,10 @@ data class Shape(
                 List(a.length()) { a.getDouble(it).toFloat() },
                 o.getInt("color"),
                 o.optString("text"),
+                o.optDouble("textSize", 0.035).toFloat(),
+                o.optBoolean("frame"),
+                if (o.isNull("background")) null else o.getInt("background"),
+                o.optInt("transparency"),
             )
         }
     }

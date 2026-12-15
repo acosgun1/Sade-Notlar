@@ -1,10 +1,10 @@
-package com.sade.denetim
+package com.sade.notlar
 
 import android.graphics.Bitmap
 import android.media.ExifInterface
-import com.sade.denetim.core.XlsxWriter
-import com.sade.denetim.core.XlsxWriter.Cell
-import com.sade.denetim.core.XlsxWriter.Column
+import com.sade.notlar.core.XlsxWriter
+import com.sade.notlar.core.XlsxWriter.Cell
+import com.sade.notlar.core.XlsxWriter.Column
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -41,8 +41,9 @@ class Exporter(private val store: Store) {
         val base = fileName(folder.name) + "_" + SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(Date())
         val done = ArrayList<File>()
         try {
-            done += writeTo("$base.xlsx") { excel(it, folder, opt, progress) }
+            // Önce ZIP: "Dosyalar" yeniden eskiye sıralı, Excel en üstte görünsün
             if (opt.originalsZip) done += writeTo("${base}_asillar.zip") { zip(it, folder) }
+            done += writeTo("$base.xlsx") { excel(it, folder, opt, progress) }
             return done
         } catch (e: Throwable) {
             done.forEach { it.delete() }
@@ -134,7 +135,7 @@ class Exporter(private val store: Store) {
         private const val ROW_PX = 300
 
         private fun fileName(s: String) =
-            s.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').take(60).ifEmpty { "Denetim" }
+            s.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').take(60).ifEmpty { "Notlar" }
 
         /** Aktarma penceresindeki "yaklaşık" boyut (bayt). */
         fun estimate(store: Store, folder: Folder, q: Quality, withOriginals: Boolean): Long {

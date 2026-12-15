@@ -1,4 +1,4 @@
-package com.sade.denetim
+package com.sade.notlar
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -11,9 +11,11 @@ import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -57,7 +59,10 @@ object Ui {
         gravity = Gravity.CENTER
         minHeight = dp(c, 48)
         minWidth = dp(c, 48)
-        setPadding(dp(c, 14), dp(c, 8), dp(c, 14), dp(c, 8))
+        setPadding(dp(c, 10), dp(c, 8), dp(c, 10), dp(c, 8))
+        // Dar ekranda ya da büyük yazı tipinde kelime ortadan bölünmesin, yazı biraz küçülsün
+        maxLines = 1
+        setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1, TypedValue.COMPLEX_UNIT_SP)
         paint(this, primary)
         setOnClickListener { onClick() }
     }
@@ -84,21 +89,31 @@ object Ui {
         if (bytes < 1024 * 1024) "${maxOf(1, bytes / 1024)} KB"
         else String.format(Locale.US, "%.1f MB", bytes / 1048576.0).replace('.', ',')
 
-    /** Tek satırlık ya da çok satırlık yazı soran pencere. Boş yazı kabul edilmez. */
-    fun ask(a: Activity, title: String, hint: String, ok: String, multiline: Boolean = false, onText: (String) -> Unit) {
+    /** Tek satırlık ya da çok satırlık yazı soran pencere. [allowEmpty] değilse boş yazı kabul edilmez. */
+    fun ask(a: Activity, title: String, hint: String, ok: String, multiline: Boolean = false, initial: String = "", allowEmpty: Boolean = false, onText: (String) -> Unit) {
         val input = EditText(a).apply {
             this.hint = hint
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                 (if (multiline) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0)
+            setText(initial)
+            setSelection(text.length)
         }
         val box = FrameLayout(a).apply {
             setPadding(dp(a, 20), dp(a, 8), dp(a, 20), 0)
             addView(input)
         }
+        // Pencere kapanınca klavye kendiliğinden kapanmıyor; kapatmazsak fotoğrafa yer kalmıyor
+        val imm = a.getSystemService(InputMethodManager::class.java)
+        fun hideKeyboard() {
+            imm.hideSoftInputFromWindow(input.windowToken, 0)
+            a.window.decorView.postDelayed({ imm.hideSoftInputFromWindow(a.window.decorView.windowToken, 0) }, 150)
+        }
         val d = AlertDialog.Builder(a).setTitle(title).setView(box)
+            .setOnDismissListener { hideKeyboard() }
             .setPositiveButton(ok) { _, _ ->
+                hideKeyboard()
                 val t = input.text.toString().trim()
-                if (t.isNotEmpty()) onText(t) else toast(a, "Boş bırakılamaz")
+                if (t.isNotEmpty() || allowEmpty) onText(t) else toast(a, "Boş bırakılamaz")
             }
             .setNegativeButton("Vazgeç", null).create()
         d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)

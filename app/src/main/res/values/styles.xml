@@ -2,5 +2,7 @@
     <!-- DayNight: telefon koyu temadaysa uygulama da koyu açılır. -->
     <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:colorAccent">#0F8B7F</item>
+        <!-- Açık temada saat ve pil simgeleri koyu olsun (koyu tema: values-night) -->
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace 'com.sade.denetim'
+    namespace 'com.sade.notlar'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.sade.denetim"
+        applicationId "com.sade.notlar"
         minSdk 29
         targetSdk 34
-        versionCode 1
-        versionName "0.1"
+        versionCode 2
+        versionName "0.2"
     }
 
     // Güncellemeler için her derlemede AYNI anahtar şart: anahtar değişirse Android
@@ -49,7 +49,9 @@ android {
 }
 
 dependencies {
-    // Tek harici kütüphane. Yalnızca FileProvider için: dosyaları kamera ve
+    // Yalnızca FileProvider için: dosyaları kamera ve
     // paylaş menüsüyle güvenli biçimde paylaşmayı sağlar.
     implementation 'androidx.core:core:1.13.1'
+    // Sürükleyerek sıralanabilen liste
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
 }

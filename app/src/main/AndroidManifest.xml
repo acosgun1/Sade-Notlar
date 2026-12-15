@@ -11,7 +11,7 @@
         </intent>
     </queries>
 
-    <!-- allowBackup=false: denetim fotoğrafları Google yedeğine gitmesin. -->
+    <!-- allowBackup=false: fotoğraf ve notlar Google yedeğine gitmesin. -->
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
@@ -40,7 +40,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.sade.denetim.files"
+            android:authorities="com.sade.notlar.files"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
