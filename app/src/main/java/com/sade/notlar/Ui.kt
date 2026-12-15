@@ -15,6 +15,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -101,8 +102,16 @@ object Ui {
             setPadding(dp(a, 20), dp(a, 8), dp(a, 20), 0)
             addView(input)
         }
+        // Pencere kapanınca klavye kendiliğinden kapanmıyor; kapatmazsak fotoğrafa yer kalmıyor
+        val imm = a.getSystemService(InputMethodManager::class.java)
+        fun hideKeyboard() {
+            imm.hideSoftInputFromWindow(input.windowToken, 0)
+            a.window.decorView.postDelayed({ imm.hideSoftInputFromWindow(a.window.decorView.windowToken, 0) }, 150)
+        }
         val d = AlertDialog.Builder(a).setTitle(title).setView(box)
+            .setOnDismissListener { hideKeyboard() }
             .setPositiveButton(ok) { _, _ ->
+                hideKeyboard()
                 val t = input.text.toString().trim()
                 if (t.isNotEmpty() || allowEmpty) onText(t) else toast(a, "Boş bırakılamaz")
             }

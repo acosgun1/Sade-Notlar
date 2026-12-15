@@ -8,7 +8,7 @@ Fotoğraflı not alma uygulaması (Android). Fotoğrafları klasörler, üzerine
 2. **Fotoğraf çek** (seri çekim: her fotoğraftan sonra kamera yeniden açılır, bitirmek için geri tuşu) ya da **Galeriden ekle** (çoklu seçim). Listede resim solda, not sağdadır; **basılı tutup sürükleyerek** sıralayın.
 3. Fotoğrafa dokunup işaretleyin: ok, daire, dikdörtgen, serbest çizim, metin kutusu.
    - Çizdiğiniz şekle dokununca seçilir: sürükleyip taşıyın, mavi noktalardan boyutlandırın, rengini değiştirin ya da silin.
-   - Metin kutusunda çerçeve, arka plan ve arka plan saydamlığı ayarlanır. Sağ alttaki nokta yazıyı büyütür, sağ ortadaki kutuyu genişletir.
+   - Metin kutusunda çerçeve, arka plan ve arka plan saydamlığı ayarlanır. Sol alttaki nokta yazıyı büyütür, sağ ortadaki kutuyu genişletir.
    - Geri al ve yinele üst çubuktadır. İki parmakla yakınlaşır.
 4. **Excel'e aktar**: resim boyutunu ve asıl resim sütununu seçin.
 5. Hazırlanan dosya **Dosyalar** sekmesinde durur: Paylaş, Aç, İndirilenler'e kaydet, Sil.

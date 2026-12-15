@@ -123,7 +123,7 @@ class EditorActivity : Activity() {
         tool("Daire", ShapeType.ELLIPSE)
         tool("Dikdörtgen", ShapeType.RECT)
         tool("Serbest", ShapeType.FREE)
-        tool("Metin kutusu", ShapeType.TEXT)
+        tool("Metin", ShapeType.TEXT)
         tool("Seç", null)
 
         val actions = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }

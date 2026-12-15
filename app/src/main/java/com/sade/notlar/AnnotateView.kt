@@ -231,7 +231,7 @@ class AnnotateView(context: Context) : View(context) {
 
     /**
      * Tutamaçların ekrandaki yerleri.
-     * Ok: iki uç. Metin: sağ alt (yazıyı büyütür), sağ orta (kutuyu genişletir). Diğerleri: dört köşe.
+     * Ok: iki uç. Metin: sol alt (yazıyı büyütür), sağ orta (kutuyu genişletir). Diğerleri: dört köşe.
      */
     private fun handles(s: Shape, b: Bitmap): List<Pair<Float, Float>> {
         fun at(x: Float, y: Float) = Pair(x * scale + tx, y * scale + ty)
@@ -240,7 +240,7 @@ class AnnotateView(context: Context) : View(context) {
             return listOf(at(p[0] * b.width, p[1] * b.height), at(p[2] * b.width, p[3] * b.height))
         }
         val r = Annotator.bounds(s, b.width, b.height)
-        return if (s.type == ShapeType.TEXT) listOf(at(r.right, r.bottom), at(r.right, r.centerY()))
+        return if (s.type == ShapeType.TEXT) listOf(at(r.left, r.bottom), at(r.right, r.centerY()))
         else listOf(at(r.left, r.top), at(r.right, r.top), at(r.right, r.bottom), at(r.left, r.bottom))
     }
 
@@ -379,10 +379,10 @@ class AnnotateView(context: Context) : View(context) {
         }
         if (s.type == ShapeType.TEXT) {
             val old = p[2] - p[0]
-            val width = max(0.04f, x - p[0])
-            if (handle == 1) return s.copy(points = listOf(p[0], p[1], p[0] + width)) // yalnızca genişlik
-            val size = (s.textSize * width / old).coerceIn(0.01f, 0.25f) // yazı ve kutu birlikte
-            return s.copy(points = listOf(p[0], p[1], p[0] + old * size / s.textSize), textSize = size)
+            if (handle == 1) return s.copy(points = listOf(p[0], p[1], max(p[0] + 0.04f, x))) // yalnızca genişlik
+            // Yazı ve kutu birlikte büyür, sağ üst köşe sabit kalır
+            val size = (s.textSize * max(0.04f, p[2] - x) / old).coerceIn(0.01f, 0.25f)
+            return s.copy(points = listOf(p[2] - old * size / s.textSize, p[1], p[2]), textSize = size)
         }
         // Karşı köşe sabit kalır, noktalar yeni kutuya orantılı yayılır
         val r = Annotator.bounds(s, b.width, b.height)
