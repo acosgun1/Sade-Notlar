@@ -1,4 +1,4 @@
-package com.sade.denetim
+package com.sade.notlar
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -38,7 +38,7 @@ class MainActivity : Activity() {
         tabFolders = Ui.button(this, "Klasörler") { showFiles = false; refresh() }
         tabFiles = Ui.button(this, "Dosyalar") { showFiles = true; refresh() }
         newFolder = Ui.button(this, "Yeni klasör", true) {
-            Ui.ask(this, "Yeni klasör", "Örn. Depo denetimi", "Oluştur") { openFolder(store.create(it).id) }
+            Ui.ask(this, "Yeni klasör", "Örn. Mutfak tadilatı", "Oluştur") { openFolder(store.create(it).id) }
         }
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
@@ -83,14 +83,14 @@ class MainActivity : Activity() {
 
     private fun folders() {
         val all = store.list()
-        if (all.isEmpty()) empty("Henüz klasör yok. Her denetim için bir klasör açıp fotoğrafları içine ekleyin.")
+        if (all.isEmpty()) empty("Henüz klasör yok. Her konu için bir klasör açıp fotoğrafları içine ekleyin.")
         for (f in all) {
             val card = card(f.name, "${f.photos.size} fotoğraf, ${date.format(Date(f.createdAt))}")
             card.setOnClickListener { openFolder(f.id) }
             card.setOnLongClickListener {
                 AlertDialog.Builder(this).setTitle(f.name)
                     .setItems(arrayOf("Yeniden adlandır", "Sil")) { _, which ->
-                        if (which == 0) Ui.ask(this, "Yeniden adlandır", f.name, "Kaydet") { name ->
+                        if (which == 0) Ui.ask(this, "Yeniden adlandır", "Klasör adı", "Kaydet", initial = f.name) { name ->
                             store.update(f.id) { it.copy(name = name) }
                             refresh()
                         } else Ui.confirm(
@@ -165,7 +165,7 @@ class MainActivity : Activity() {
                 val v = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, f.name)
                     put(MediaStore.MediaColumns.MIME_TYPE, TYPES[f.extension])
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Denetim")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Sade Notlar")
                 }
                 val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)!!
                 try {
@@ -175,7 +175,7 @@ class MainActivity : Activity() {
                     throw e
                 }
             }.isSuccess
-            Ui.main { Ui.toast(applicationContext, if (ok) "İndirilenler/Denetim içine kaydedildi" else "Kaydedilemedi") }
+            Ui.main { Ui.toast(applicationContext, if (ok) "İndirilenler/Sade Notlar içine kaydedildi" else "Kaydedilemedi") }
         }
     }
 
@@ -202,7 +202,7 @@ class MainActivity : Activity() {
 
     companion object {
         const val FILES = "files"
-        const val AUTHORITY = "com.sade.denetim.files" // AndroidManifest.xml ile aynı olmalı
+        const val AUTHORITY = "com.sade.notlar.files" // AndroidManifest.xml ile aynı olmalı
         private val TYPES = mapOf(
             "xlsx" to "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "zip" to "application/zip",

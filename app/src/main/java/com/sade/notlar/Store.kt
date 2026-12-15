@@ -1,4 +1,4 @@
-package com.sade.denetim
+package com.sade.notlar
 
 import android.content.Context
 import android.graphics.BitmapFactory

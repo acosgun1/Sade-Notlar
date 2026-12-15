@@ -1,4 +1,4 @@
-package com.sade.denetim
+package com.sade.notlar
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -14,9 +14,8 @@ import android.view.Gravity
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.BaseAdapter
 import android.widget.CheckBox
-import android.widget.GridView
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -24,15 +23,22 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.FileProvider
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-/** Bir klasörün içi: fotoğraf ızgarası, çekim, galeriden ekleme ve Excel'e aktarma. */
+/** Bir klasörün içi: solda resim sağda not olan liste, sürükleyerek sıralama, çekim, galeriden ekleme ve Excel'e aktarma. */
 class FolderActivity : Activity() {
     private lateinit var store: Store
     private lateinit var folder: Folder
-    private lateinit var grid: GridView
+    private lateinit var listView: RecyclerView
     private lateinit var empty: TextView
     private val adapter = PhotoAdapter()
+    private var dragging = false
     private var pendingShot: String? = null // kameranın yazacağı geçici dosya
 
     override fun onCreate(state: Bundle?) {
@@ -43,21 +49,11 @@ class FolderActivity : Activity() {
         pendingShot = state?.getString(SHOT)
         actionBar?.setDisplayHomeAsUpEnabled(true)
 
-        grid = GridView(this).apply {
-            numColumns = GridView.AUTO_FIT
-            columnWidth = Ui.dp(context, 150)
-            stretchMode = GridView.STRETCH_COLUMN_WIDTH
-            horizontalSpacing = Ui.dp(context, 6)
-            verticalSpacing = Ui.dp(context, 6)
+        listView = RecyclerView(this).apply {
+            layoutManager = LinearLayoutManager(context)
             adapter = this@FolderActivity.adapter
-            setOnItemClickListener { _, _, i, _ ->
-                startActivity(
-                    Intent(context, EditorActivity::class.java)
-                        .putExtra(FOLDER, folder.id).putExtra(EditorActivity.PHOTO, folder.photos[i].id)
-                )
-            }
-            setOnItemLongClickListener { _, _, i, _ -> photoMenu(i); true }
         }
+        ItemTouchHelper(sorter).attachToRecyclerView(listView)
         empty = TextView(this).apply {
             text = "Fotoğraf çekin ya da galeriden ekleyin.\nEklediğiniz fotoğrafa dokununca işaretleme açılır."
             textSize = 16f
@@ -71,7 +67,7 @@ class FolderActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
             addView(empty, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
-            addView(grid, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
+            addView(listView, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
             addView(LinearLayout(context).apply {
                 addView(Ui.button(context, "Fotoğraf çek") { shoot() }, Ui.lp(context, 0, Ui.WRAP, 1f))
                 addView(Ui.button(context, "Galeriden ekle") { pick() }, Ui.lp(context, 0, Ui.WRAP, 1f))
@@ -96,10 +92,11 @@ class FolderActivity : Activity() {
     }
 
     private fun reload() {
+        if (dragging) return // sürükleme bitince yeniden çağrılır; ortasında liste değişirse satır elden kaçar
         folder = store.load(folder.id) ?: run { finish(); return }
         title = folder.name
         empty.visibility = if (folder.photos.isEmpty()) View.VISIBLE else View.GONE
-        grid.visibility = if (folder.photos.isEmpty()) View.GONE else View.VISIBLE
+        listView.visibility = if (folder.photos.isEmpty()) View.GONE else View.VISIBLE
         adapter.notifyDataSetChanged()
     }
 
@@ -160,24 +157,65 @@ class FolderActivity : Activity() {
         }
     }
 
-    private fun photoMenu(i: Int) {
-        val p = folder.photos[i]
-        AlertDialog.Builder(this).setTitle("Fotoğraf ${i + 1}")
-            .setItems(arrayOf("Bir öne al", "Bir sona al", "Sil")) { _, which ->
-                if (which == 2) Ui.confirm(this, "Fotoğraf silinsin mi?", "Notu ve işaretleriyle birlikte klasörden kalıcı olarak silinir.", "Sil") {
+    private fun photoMenu(p: Photo) {
+        val items = arrayOf("Aç ve işaretle", "Notu düzenle", "Sil")
+        AlertDialog.Builder(this).setItems(items) { _, which ->
+            when (which) {
+                0 -> openPhoto(p)
+                1 -> editNote(p)
+                else -> Ui.confirm(this, "Fotoğraf silinsin mi?", "Notu ve işaretleriyle birlikte klasörden kalıcı olarak silinir.", "Sil") {
                     store.deletePhoto(folder.id, p)
                     reload()
-                } else {
-                    store.update(folder.id) { f ->
-                        val list = f.photos.toMutableList()
-                        val from = list.indexOfFirst { it.id == p.id }
-                        val to = from + if (which == 0) -1 else 1
-                        if (from >= 0 && to in list.indices) list.add(to, list.removeAt(from))
-                        f.copy(photos = list)
-                    }
-                    reload()
                 }
-            }.show()
+            }
+        }.show()
+    }
+
+    private fun openPhoto(p: Photo) = startActivity(
+        Intent(this, EditorActivity::class.java).putExtra(FOLDER, folder.id).putExtra(EditorActivity.PHOTO, p.id)
+    )
+
+    private fun editNote(p: Photo) =
+        Ui.ask(this, "Not", "Bu fotoğrafın notu", "Kaydet", multiline = true, initial = p.note, allowEmpty = true) { t ->
+            store.updatePhoto(folder.id, p.id) { it.copy(note = t) }
+            reload()
+        }
+
+    // ---- Sürükleyerek sıralama ----
+
+    /** Uzun basışı ve kaydırmayı RecyclerView'ın kendi yardımcısı algılar; biz yalnızca sırayı değiştiririz. */
+    private val sorter = object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
+        override fun onMove(rv: RecyclerView, a: RecyclerView.ViewHolder, b: RecyclerView.ViewHolder): Boolean {
+            val from = a.bindingAdapterPosition
+            val to = b.bindingAdapterPosition
+            if (from < 0 || to < 0) return false
+            folder = folder.copy(photos = folder.photos.toMutableList().apply { add(to, removeAt(from)) })
+            adapter.notifyItemMoved(from, to)
+            return true
+        }
+
+        override fun onSwiped(h: RecyclerView.ViewHolder, direction: Int) = Unit // yana kaydırma kapalı
+
+        override fun onSelectedChanged(h: RecyclerView.ViewHolder?, state: Int) {
+            super.onSelectedChanged(h, state)
+            if (state == ItemTouchHelper.ACTION_STATE_DRAG) {
+                dragging = true
+                h?.itemView?.alpha = 0.8f
+            }
+        }
+
+        // Parmak kalkınca: sırayı bir kez kaydet
+        override fun clearView(rv: RecyclerView, h: RecyclerView.ViewHolder) {
+            super.clearView(rv, h)
+            h.itemView.alpha = 1f
+            dragging = false
+            val order = folder.photos.map { it.id }
+            store.update(folder.id) { f ->
+                // Bu arada eklenen fotoğraf listede yoktur (-1); sona kalsın
+                f.copy(photos = f.photos.sortedBy { p -> order.indexOf(p.id).let { if (it < 0) Int.MAX_VALUE else it } })
+            }
+            rv.post { if (!isDestroyed) reload() } // numaralar yenilensin
+        }
     }
 
     // ---- Excel'e aktarma ----
@@ -254,50 +292,80 @@ class FolderActivity : Activity() {
         }
     }
 
-    // ---- Izgara ----
+    // ---- Liste ----
 
-    private inner class PhotoAdapter : BaseAdapter() {
-        override fun getCount() = if (::folder.isInitialized) folder.photos.size else 0
-        override fun getItem(i: Int) = folder.photos[i]
-        override fun getItemId(i: Int) = i.toLong()
+    private class Row(
+        root: LinearLayout, val image: ImageView, val title: TextView, val note: TextView, val more: ImageButton,
+    ) : RecyclerView.ViewHolder(root)
 
-        override fun getView(i: Int, old: View?, parent: ViewGroup): View {
-            // Kaydırırken eski kutu geri verilir (old); yeniden kullanmak ızgarayı akıcı tutar
-            val box = old as? LinearLayout ?: LinearLayout(this@FolderActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                background = Ui.rounded(context, Ui.cardColor(context))
+    private inner class PhotoAdapter : RecyclerView.Adapter<Row>() {
+        private val date = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.US)
+
+        override fun getItemCount() = if (::folder.isInitialized) folder.photos.size else 0
+
+        /** Satırın iskeleti. Ekrana sığan kadar üretilir, kaydırdıkça yeniden kullanılır. */
+        override fun onCreateViewHolder(parent: ViewGroup, type: Int): Row {
+            val c = this@FolderActivity
+            val image = ImageView(c).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = Ui.rounded(c, 0x22808080, 8)
                 clipToOutline = true
-                addView(ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(context, 140)))
-                addView(TextView(context).apply {
-                    maxLines = 2
-                    minLines = 2
-                    textSize = 13f
-                    setTextColor(Ui.textColor(context))
-                    val p = Ui.dp(context, 8)
-                    setPadding(p, p / 2, p, p / 2)
-                })
             }
-            val p = folder.photos[i]
-            (box.getChildAt(1) as TextView).text = "${i + 1}. ${p.note.ifBlank { "Not yok" }}"
-            val image = box.getChildAt(0) as ImageView
-            image.contentDescription = "Fotoğraf ${i + 1}"
+            val title = TextView(c).apply { textSize = 13f; setTextColor(Ui.dimColor(c)) }
+            val note = TextView(c).apply {
+                textSize = 16f
+                maxLines = 5
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            val more = ImageButton(c).apply {
+                setImageResource(R.drawable.ic_more)
+                background = null
+                contentDescription = "Seçenekler"
+            }
+            val root = LinearLayout(c).apply {
+                gravity = Gravity.TOP
+                background = Ui.rounded(c, Ui.cardColor(c))
+                val p = Ui.dp(c, 8)
+                setPadding(p, p, 0, p)
+                addView(image, LinearLayout.LayoutParams(Ui.dp(c, 120), Ui.dp(c, 120)))
+                addView(LinearLayout(c).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(Ui.dp(c, 12), 0, 0, 0)
+                    addView(title)
+                    addView(note)
+                }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                addView(more, LinearLayout.LayoutParams(Ui.dp(c, 48), Ui.dp(c, 48)))
+                layoutParams = RecyclerView.LayoutParams(Ui.MATCH, Ui.WRAP).apply { Ui.dp(c, 4).let { setMargins(it, it, it, it) } }
+            }
+            return Row(root, image, title, note, more)
+        }
 
+        override fun onBindViewHolder(h: Row, i: Int) {
+            val p = folder.photos[i]
+            h.title.text = "${i + 1}. ${date.format(Date(p.takenAt))}"
+            h.note.text = p.note.ifBlank { "Not eklenmemiş" }
+            h.note.setTextColor(if (p.note.isBlank()) Ui.dimColor(this@FolderActivity) else Ui.textColor(this@FolderActivity))
+            h.itemView.setOnClickListener { openPhoto(p) }
+            h.more.setOnClickListener { photoMenu(p) }
+            h.image.contentDescription = "Fotoğraf ${i + 1}"
+            thumbnail(h.image, p)
+        }
+
+        private fun thumbnail(image: ImageView, p: Photo) {
             val key = "${p.id}/${p.shapes.hashCode()}" // işaretler değişince küçük resim de yenilenir
             image.tag = key
             val cached = CACHE.get(key)
             image.setImageBitmap(cached)
-            if (cached == null) {
-                val file = store.photoFile(folder.id, p)
-                Ui.thumb {
-                    val b = runCatching { Images.decode(file, 400)?.let { Annotator.render(it, p.copy(burnNote = false)) } }.getOrNull()
-                    if (b != null) Ui.main {
-                        CACHE.put(key, b)
-                        // Kutu bu arada başka fotoğrafa verilmiş olabilir
-                        if (image.tag == key) image.setImageBitmap(b)
-                    }
+            if (cached != null) return
+            val file = store.photoFile(folder.id, p)
+            Ui.thumb {
+                val b = runCatching { Images.decode(file, 400)?.let { Annotator.render(it, p.copy(burnNote = false)) } }.getOrNull()
+                if (b != null) Ui.main {
+                    CACHE.put(key, b)
+                    // Satır bu arada başka fotoğrafa verilmiş olabilir
+                    if (image.tag == key) image.setImageBitmap(b)
                 }
             }
-            return box
         }
     }
 

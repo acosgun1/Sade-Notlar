@@ -1,12 +1,15 @@
-# Sade Denetim
+# Sade Notlar
 
-Denetim fotoğraflarını klasörleyen, işaretleyen, not ekleyen ve Excel'e aktaran Android uygulaması. İnternet kullanmaz, izin istemez. Android 10 ve üzeri.
+Fotoğraflı not alma uygulaması (Android). Fotoğrafları klasörler, üzerine işaret ve metin kutusu koyar, yanına not yazar ve hepsini Excel'e aktarır. İnternet kullanmaz, izin istemez. Android 10 ve üzeri.
 
 ## Kullanım
 
 1. **Klasör** açın.
-2. **Fotoğraf çek** (seri çekim: her fotoğraftan sonra kamera yeniden açılır, bitirmek için geri tuşu) ya da **Galeriden ekle** (çoklu seçim).
-3. Fotoğrafa dokunup işaretleyin: ok, daire, dikdörtgen, serbest çizim, yazı. İki parmakla yakınlaşır. **Seç/Taşı** ile işareti taşıyın, rengini değiştirin ya da silin. Notu alttaki kutuya yazın.
+2. **Fotoğraf çek** (seri çekim: her fotoğraftan sonra kamera yeniden açılır, bitirmek için geri tuşu) ya da **Galeriden ekle** (çoklu seçim). Listede resim solda, not sağdadır; **basılı tutup sürükleyerek** sıralayın.
+3. Fotoğrafa dokunup işaretleyin: ok, daire, dikdörtgen, serbest çizim, metin kutusu.
+   - Çizdiğiniz şekle dokununca seçilir: sürükleyip taşıyın, mavi noktalardan boyutlandırın, rengini değiştirin ya da silin.
+   - Metin kutusunda çerçeve, arka plan ve arka plan saydamlığı ayarlanır. Sağ alttaki nokta yazıyı büyütür, sağ ortadaki kutuyu genişletir.
+   - Geri al ve yinele üst çubuktadır. İki parmakla yakınlaşır.
 4. **Excel'e aktar**: resim boyutunu ve asıl resim sütununu seçin.
 5. Hazırlanan dosya **Dosyalar** sekmesinde durur: Paylaş, Aç, İndirilenler'e kaydet, Sil.
 
@@ -35,4 +38,4 @@ Excel düzeni: No | Tarih | Not | İşaretli resim | Asıl resim (isteğe bağl�
 
 ## Derleme
 
-`main` dalına her `push` sonrası GitHub Actions APK'yı derler ve **Releases → son-surum** altına `SadeDenetim.apk` olarak koyar. Yeni sürümde `app/build.gradle` içindeki `versionCode` artırılmalıdır.
+`main` dalına her `push` sonrası GitHub Actions APK'yı derler ve **Releases → son-surum** altına `SadeNotlar.apk` olarak koyar. Yeni sürümde `app/build.gradle` içindeki `versionCode` artırılmalıdır.

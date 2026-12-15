@@ -1,4 +1,4 @@
-package com.sade.denetim
+package com.sade.notlar
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -84,12 +84,14 @@ object Ui {
         if (bytes < 1024 * 1024) "${maxOf(1, bytes / 1024)} KB"
         else String.format(Locale.US, "%.1f MB", bytes / 1048576.0).replace('.', ',')
 
-    /** Tek satırlık ya da çok satırlık yazı soran pencere. Boş yazı kabul edilmez. */
-    fun ask(a: Activity, title: String, hint: String, ok: String, multiline: Boolean = false, onText: (String) -> Unit) {
+    /** Tek satırlık ya da çok satırlık yazı soran pencere. [allowEmpty] değilse boş yazı kabul edilmez. */
+    fun ask(a: Activity, title: String, hint: String, ok: String, multiline: Boolean = false, initial: String = "", allowEmpty: Boolean = false, onText: (String) -> Unit) {
         val input = EditText(a).apply {
             this.hint = hint
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                 (if (multiline) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0)
+            setText(initial)
+            setSelection(text.length)
         }
         val box = FrameLayout(a).apply {
             setPadding(dp(a, 20), dp(a, 8), dp(a, 20), 0)
@@ -98,7 +100,7 @@ object Ui {
         val d = AlertDialog.Builder(a).setTitle(title).setView(box)
             .setPositiveButton(ok) { _, _ ->
                 val t = input.text.toString().trim()
-                if (t.isNotEmpty()) onText(t) else toast(a, "Boş bırakılamaz")
+                if (t.isNotEmpty() || allowEmpty) onText(t) else toast(a, "Boş bırakılamaz")
             }
             .setNegativeButton("Vazgeç", null).create()
         d.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)

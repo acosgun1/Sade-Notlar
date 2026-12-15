@@ -1,4 +1,4 @@
-package com.sade.denetim.core
+package com.sade.notlar.core
 
 import java.io.Closeable
 import java.io.File
@@ -284,7 +284,7 @@ class XlsxWriter(
 
         /** Excel sayfa adı: en çok 31 karakter, []:*?/\ yasak, kesme işaretiyle başlayıp bitemez. */
         internal fun safeSheetName(s: String) =
-            s.replace(Regex("[\\[\\]:*?/\\\\\\p{Cntrl}]"), " ").trim(' ', '\'').take(31).trim(' ', '\'').ifEmpty { "Denetim" }
+            s.replace(Regex("[\\[\\]:*?/\\\\\\p{Cntrl}]"), " ").trim(' ', '\'').take(31).trim(' ', '\'').ifEmpty { "Notlar" }
 
         /** Not uzunsa satırı notun tamamı görünecek kadar yükseltmek için kaba hesap. */
         fun textHeightPx(text: String, widthPx: Int): Int {

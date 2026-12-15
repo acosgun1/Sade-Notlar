@@ -1,4 +1,4 @@
-package com.sade.denetim
+package com.sade.notlar
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -23,9 +23,8 @@ import kotlin.math.sin
  */
 object Annotator {
 
-    /** Kalınlık ve yazı boyu da orantılıdır; aksi halde tam boy resimde kıl gibi ince çıkarlar. */
+    /** Kalınlık da orantılıdır; aksi halde tam boy resimde kıl gibi ince çıkar. */
     fun strokeWidth(w: Int, h: Int) = max(w, h) * 0.006f
-    private fun textSize(w: Int, h: Int) = max(w, h) * 0.035f
 
     fun draw(c: Canvas, shapes: List<Shape>, w: Int, h: Int) {
         val sw = strokeWidth(w, h)
@@ -78,39 +77,106 @@ object Annotator {
         return path
     }
 
-    private fun textPaint(w: Int, h: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = textSize(w, h)
+    // ---- Metin kutusu ----
+    // Yazı her zaman uzun kenarı REF olan hayali bir resimde dizilir, sonra tuval ölçeklenir.
+    // Doğrudan gerçek boyutta dizseydik yuvarlama farkı yüzünden satırlar ekranda ve Excel'de
+    // farklı yerlerden bölünebilirdi.
+    private const val REF = 2000f
+
+    private fun textPaint(s: Shape) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
+        textSize = s.textSize * REF
         typeface = Typeface.DEFAULT_BOLD
         strokeJoin = Paint.Join.ROUND
+        color = s.color
+    }
+
+    private fun padding(s: Shape) = s.textSize * REF * 0.35f
+
+    private fun layout(s: Shape, p: TextPaint, w: Int, h: Int): StaticLayout {
+        val boxWidth = (s.points[2] - s.points[0]) * w * REF / max(w, h)
+        return StaticLayout.Builder.obtain(s.text, 0, s.text.length, p, max(1, (boxWidth - 2 * padding(s)).toInt())).build()
+    }
+
+    /** Yeni kutunun, yazı tek satıra sığacak genişliği (resim genişliğine oran). */
+    fun naturalWidth(s: Shape, w: Int, h: Int): Float {
+        val p = textPaint(s)
+        return (s.text.split('\n').maxOf { p.measureText(it) } + 2 * padding(s) + 4) / REF * max(w, h) / w
     }
 
     private fun drawText(c: Canvas, s: Shape, w: Int, h: Int) {
-        val p = textPaint(w, h)
-        s.text.split('\n').forEachIndexed { i, line ->
-            val x = s.points[0] * w
-            val y = s.points[1] * h + p.textSize * (1 + i * 1.2f)
+        val k = max(w, h) / REF
+        val p = textPaint(s)
+        val l = layout(s, p, w, h)
+        val pad = padding(s)
+        val box = RectF(0f, 0f, (s.points[2] - s.points[0]) * w / k, l.height + 2 * pad)
+        c.save()
+        c.translate(s.points[0] * w, s.points[1] * h)
+        c.scale(k, k)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        s.background?.let {
+            fill.color = it
+            fill.alpha = 255 * (100 - s.transparency) / 100
+            c.drawRect(box, fill)
+        }
+        if (s.frame) {
+            fill.style = Paint.Style.STROKE
+            fill.strokeWidth = REF * 0.003f
+            fill.color = s.color
+            c.drawRect(box, fill)
+        }
+        c.translate(pad, pad)
+        if (s.background == null) {
+            // Arka plan yoksa harflerin çevresine ince kontur: her zeminde okunsun
             p.style = Paint.Style.STROKE
             p.strokeWidth = p.textSize * 0.2f
             p.color = if (s.color == Color.WHITE) Color.BLACK else Color.WHITE
-            c.drawText(line, x, y, p)
+            l.draw(c)
             p.style = Paint.Style.FILL
             p.color = s.color
-            c.drawText(line, x, y, p)
         }
+        l.draw(c)
+        c.restore()
     }
 
-    /** İşaretin kapladığı kutu (resim pikseli). Seçme ve seçim çerçevesi için. */
+    /** İşaretin kapladığı kutu (resim pikseli). */
     fun bounds(s: Shape, w: Int, h: Int): RectF {
         if (s.type == ShapeType.TEXT) {
-            val p = textPaint(w, h)
-            val lines = s.text.split('\n')
             val x = s.points[0] * w
             val y = s.points[1] * h
-            return RectF(x, y, x + lines.maxOf { p.measureText(it) }, y + p.textSize * 1.2f * lines.size)
+            val height = (layout(s, textPaint(s), w, h).height + 2 * padding(s)) * max(w, h) / REF
+            return RectF(x, y, s.points[2] * w, y + height)
         }
         val xs = s.points.filterIndexed { i, _ -> i % 2 == 0 }
         val ys = s.points.filterIndexed { i, _ -> i % 2 == 1 }
         return RectF(xs.min() * w, ys.min() * h, xs.max() * w, ys.max() * h)
+    }
+
+    /** (px,py) noktasının işaretin ÇİZGİSİNE uzaklığı (resim pikseli). Metinde kutunun içi 0 sayılır. */
+    fun distance(s: Shape, px: Float, py: Float, w: Int, h: Int): Float {
+        val b = bounds(s, w, h)
+        val line: List<Float> = when (s.type) {
+            ShapeType.TEXT -> {
+                val dx = max(0f, max(b.left - px, px - b.right))
+                val dy = max(0f, max(b.top - py, py - b.bottom))
+                return hypot(dx, dy)
+            }
+            ShapeType.RECT -> listOf(b.left, b.top, b.right, b.top, b.right, b.bottom, b.left, b.bottom, b.left, b.top)
+            ShapeType.ELLIPSE -> (0..32).flatMap {
+                val a = it * Math.PI.toFloat() / 16
+                listOf(b.centerX() + cos(a) * b.width() / 2, b.centerY() + sin(a) * b.height() / 2)
+            }
+            else -> s.points.mapIndexed { i, v -> if (i % 2 == 0) v * w else v * h }
+        }
+        var best = Float.MAX_VALUE
+        for (i in 0 until line.size - 3 step 2) {
+            // Noktanın doğru parçasına uzaklığı
+            val ax = line[i]; val ay = line[i + 1]
+            val dx = line[i + 2] - ax; val dy = line[i + 3] - ay
+            val len2 = dx * dx + dy * dy
+            val t = if (len2 == 0f) 0f else (((px - ax) * dx + (py - ay) * dy) / len2).coerceIn(0f, 1f)
+            best = min(best, hypot(px - ax - t * dx, py - ay - t * dy))
+        }
+        return best
     }
 
     /** Aktarılacak resmi üretir. İstenirse notu resmin ALTINA şerit olarak ekler (fotoğrafı kapatmaz). */

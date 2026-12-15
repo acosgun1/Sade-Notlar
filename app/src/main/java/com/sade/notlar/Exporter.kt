@@ -1,10 +1,10 @@
-package com.sade.denetim
+package com.sade.notlar
 
 import android.graphics.Bitmap
 import android.media.ExifInterface
-import com.sade.denetim.core.XlsxWriter
-import com.sade.denetim.core.XlsxWriter.Cell
-import com.sade.denetim.core.XlsxWriter.Column
+import com.sade.notlar.core.XlsxWriter
+import com.sade.notlar.core.XlsxWriter.Cell
+import com.sade.notlar.core.XlsxWriter.Column
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -134,7 +134,7 @@ class Exporter(private val store: Store) {
         private const val ROW_PX = 300
 
         private fun fileName(s: String) =
-            s.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').take(60).ifEmpty { "Denetim" }
+            s.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').take(60).ifEmpty { "Notlar" }
 
         /** Aktarma penceresindeki "yaklaşık" boyut (bayt). */
         fun estimate(store: Store, folder: Folder, q: Quality, withOriginals: Boolean): Long {
