@@ -1,0 +1,7 @@
+CompletedProcess(args=['adb', 'install', '-r', 'app/build/outputs/apk/release/app-release.apk'], returncode=0, stdout=b'Performing Streamed Install\nSuccess\n', stderr=b'')
+sira ['p1', 'p2', 'p0', 'p3']
+acilan p2
+tuval (0.0, 680.0, 1080.0, 810.0)
+tuval sabit mi False mInputShown=false
+
+[{"type": "ELLIPSE", "color": -1755861, "text": "", "textSize": 0.03500000014901161, "frame": false, "background": null, "transparency": 0, "points": [0.15042859315872192, 0.20028573274612427, 0.642714262008667, 0.6925714015960693]}, {"type": "TEXT", "color": -1755861, "text": "Burada nem var", "textSize": 0.06030164286494255, "frame": true, "background": -1, "transparency": 54, "points": [0.1022857129573822, 0.7493826746940613, 0.5735000371932983]}, {"type": "ARROW", "color": -1755861, "text": "", "textSize": 0.03500000014901161, "frame": false, "background": null, "transparency": 0, "points": [0.8999999761581421, 0.8999999761581421, 0.7011427879333496, 0.5022857189178467]}]
