@@ -1,0 +1,41 @@
+name: APK Derle
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      # IMZA_P12_B64: imza.p12 dosyasinin base64 hali (Settings > Secrets). Yoksa gecici anahtarla imzalanir.
+      - name: Kalici imza anahtarini hazirla
+        env:
+          IMZA: ${{ secrets.IMZA_P12_B64 }}
+        run: if [ -n "$IMZA" ]; then echo "$IMZA" | base64 -d > app/imza.p12; fi
+      - name: APK derle
+        run: gradle assembleRelease --no-daemon
+      - name: APK'yi adlandir
+        run: cp app/build/outputs/apk/release/app-release.apk SadeDenetim.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SadeDenetim-apk
+          path: SadeDenetim.apk
+      - name: Indirme sayfasina koy (Releases)
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete son-surum --yes --cleanup-tag || true
+          gh release create son-surum SadeDenetim.apk --target "$GITHUB_SHA" --title "Sade Denetim – son sürüm" --notes "Telefondan SadeDenetim.apk dosyasına dokunarak indirip kurun."

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dışarıya yalnızca bu iki klasörden, o da tek tek izinle dosya verilir. -->
+<paths>
+    <files-path name="dosyalar" path="exports/" />
+    <cache-path name="cekim" path="camera/" />
+</paths>

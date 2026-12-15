@@ -1,0 +1,6 @@
+<resources>
+    <!-- DayNight: telefon koyu temadaysa uygulama da koyu açılır. -->
+    <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:colorAccent">#0F8B7F</item>
+    </style>
+</resources>
