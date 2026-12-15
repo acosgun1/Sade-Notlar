@@ -23,7 +23,7 @@ def tap(t,attr='text'):
     return f
 def log(*x):print(*x,flush=True)
 a('root');time.sleep(3);a('wait-for-device')
-sh('wm size reset; wm density 284; settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
+sh('wm density 480; settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
 log(a('install','-r','app/build/outputs/apk/release/app-release.apk'))
 sh(f'am start -W -n {P}/.MainActivity');shot('bos')
 ph=[]
